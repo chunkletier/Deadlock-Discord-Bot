@@ -42,6 +42,9 @@ async def on_ready():
     #     print(f'Error syncing commands: {e}')
 
 @app_commands.command(name='link', description="Syncs a user to a given Steam ID.")
+@app_commands.describe(
+    steam_id = "Your Steam ID"
+)
 async def link(interaction: discord.Interaction, steam_id: str):
     # Allows more time for the function to execute before Discord times out the bot.
     await interaction.response.defer(ephemeral=True)
@@ -60,6 +63,9 @@ async def link(interaction: discord.Interaction, steam_id: str):
     await interaction.followup.send(response_message)
 
 @app_commands.command(name='stats', description="Returns the stats of the user's most recent Deadlock match. Must be linked.")
+@app_commands.describe(
+    public = "Whether the response is a public message (false by default)"
+)
 async def stats(interaction: discord.Interaction, public: bool = False):
     await interaction.response.defer(ephemeral=not public)
 
@@ -186,7 +192,17 @@ async def stats(interaction: discord.Interaction, public: bool = False):
     # await interaction.followup.send(response_message,embed=embed)
 
 @app_commands.command(name="hero", description="Returns an overview of a specified hero's statistics.")
-async def hero(interaction: discord.Interaction, name: str, public: bool = False):
+@app_commands.describe(
+    name = "The hero name",
+    public = "Whether the response is a public message (false by default)"
+)
+@app_commands.choices(
+    game_mode=[
+        app_commands.Choice(name="Normal", value="normal"),
+        app_commands.Choice(name="Street Brawl", value="street_brawl")
+    ]
+)
+async def hero(interaction: discord.Interaction, name: str, game_mode: app_commands.Choice[str] | None = None, public: bool = False):
     await interaction.response.defer(ephemeral=not public)
 
     steam_id = await get_user(interaction.user.id)
@@ -215,7 +231,8 @@ async def hero(interaction: discord.Interaction, name: str, public: bool = False
             hero_dict = await api.make_request("/v1/players/hero-stats",
                                          parameters={
                                             "account_ids": steam_id,
-                                            "hero_ids": hero_id
+                                            "hero_ids": hero_id,
+                                            "game_mode": game_mode.value if game_mode is not None else "normal"
                                          }
                                         )
             # If hero has no stats
