@@ -80,3 +80,12 @@ async def get_all_items() -> list[dict] | None:
 async def get_item_icon_url(item_id: int) -> str | None:
     item = await make_request(f"/v1/assets/items/{item_id}")
     return item.get("shop_image")
+
+HERO_LIST = []
+
+async def load_hero_list():
+    global HERO_LIST
+    heroes = await make_request("/v1/assets/heroes")
+    if heroes:
+        HERO_LIST = sorted([hero.get("name") for hero in heroes if (hero.get("disabled", False) == False)])
+        print(f'Loaded {len(HERO_LIST)} heroes.')

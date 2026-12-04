@@ -21,6 +21,7 @@ async def setup_hook():
     app_emojis = await bot.fetch_application_emojis()
     formatting.emojis = {emoji.name: str(emoji) for emoji in app_emojis}
     verify_data_exists()
+    await api.load_hero_list()
 
 @bot.event
 async def on_ready():
@@ -191,6 +192,11 @@ async def stats(interaction: discord.Interaction, public: bool = False):
 
     # await interaction.followup.send(response_message,embed=embed)
 
+async def hero_autocomplete(interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
+    return [app_commands.Choice(name=hero, value=hero)
+            for hero in api.HERO_LIST
+            if (hero.lower().startswith(current.lower()))][:25]
+
 @app_commands.command(name="hero", description="Returns an overview of a specified hero's statistics.")
 @app_commands.describe(
     name = "The hero name",
@@ -202,6 +208,7 @@ async def stats(interaction: discord.Interaction, public: bool = False):
         app_commands.Choice(name="Street Brawl", value="street_brawl")
     ]
 )
+@app_commands.autocomplete(name=hero_autocomplete)
 async def hero(interaction: discord.Interaction, name: str, game_mode: app_commands.Choice[str] | None = None, public: bool = False):
     await interaction.response.defer(ephemeral=not public)
 
@@ -310,6 +317,7 @@ async def hero(interaction: discord.Interaction, name: str, game_mode: app_comma
     elif len(match_history) == 0:
         response_message = 'Your account does not have a visible match history.'
         await interaction.followup.send(response_message, ephemeral=True)
+
 
 bot.setup_hook = setup_hook
 
